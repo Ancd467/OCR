@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR Image Processing</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            margin-top: 20px;
+        }
+        .upload-form {
+            margin: 20px;
+        }
+        .results {
+            margin-top: 30px;
+            max-width: 800px;
+            text-align: left;
+            padding: 10px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .image-preview {
+            margin-top: 10px;
+        }
+        video {
+            max-width: 100%;
+            border: 2px solid #ccc;
+            margin-top: 10px;
+        }
+        canvas {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<h1>OCR Image Processing from Webcam</h1>
+
+<!-- Webcam Capture -->
+<div id="webcam-section">
+    <video id="webcam" width="640" height="480" autoplay></video>
+    <br>
+    <button onclick="captureImage()">Capture Image</button>
+    <canvas id="canvas" width="640" height="480"></canvas>
+</div>
+
+<!-- Upload Form for capturing from webcam -->
+<form class="upload-form" action="/upload-webcam" method="POST" enctype="multipart/form-data">
+    <input type="hidden" name="image_data" id="image_data">
+    <button type="submit" id="submit-button" disabled>Upload Image</button>
+</form>
+
+{% if filename %}
+    <div class="results">
+        <h3>OCR Results for {{ filename }}:</h3>
+        <p><strong>Detected Text:</strong></p>
+        <pre>{{ results }}</pre>
+
+        <h4>Package Counts (Uppercase):</h4>
+        <ul>
+            {% for package, count in package_counts.items() %}
+                <li>{{ package }}: {{ count }}</li>
+            {% endfor %}
+        </ul>
+
+        <h4>Matching Products from CSV:</h4>
+        <ul>
+            {% for product, count in match_counts.items() %}
+                <li>{{ product }} matched {{ count }} times</li>
+            {% endfor %}
+        </ul>
+
+        <a href="{{ url_for('download_file', filename=filename + '_ocr_results.txt') }}" target="_blank">Download OCR Results</a>
+    </div>
+{% endif %}
+
+<script>
+    // Access the webcam and stream it to the video element
+    const video = document.getElementById('webcam');
+    const canvas = document.getElementById('canvas');
+    const context = canvas.getContext('2d');
+    const submitButton = document.getElementById('submit-button');
+    const imageDataInput = document.getElementById('image_data');
+
+    // Get webcam stream and display it
+    navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => {
+            video.srcObject = stream;
+        })
+        .catch(err => {
+            alert("Error accessing webcam: " + err);
+        });
+
+    // Capture the image from the video
+    function captureImage() {
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = canvas.toDataURL('image/jpeg'); // Convert canvas to base64 image
+        imageDataInput.value = imageData; // Set base64 image data to hidden input
+        submitButton.disabled = false; // Enable the submit button
+    }
+</script>
+
+</body>
+</html>

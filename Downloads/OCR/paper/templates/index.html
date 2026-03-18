@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Capture Image</title>
+</head>
+<body>
+    <h1>Capture Image for OCR</h1>
+    <video id="videoElement" width="640" height="480" autoplay></video>
+    <canvas id="canvasElement" width="640" height="480" style="display:none;"></canvas>
+    <button onclick="captureImage()">Capture</button>
+
+    <h2>OCR Result</h2>
+    <p id="ocrResult">Waiting for OCR...</p>
+
+    <h2>Matched Products</h2>
+    <ul id="matchCounts"></ul>
+
+    <h2>Processed Image</h2>
+    <!-- Placeholder for the processed image -->
+    <img id="processedImage" src="" width="640" alt="Processed Image" style="display:none;">
+
+    <script>
+        const video = document.getElementById('videoElement');
+        const canvas = document.getElementById('canvasElement');
+        const context = canvas.getContext('2d');
+        const processedImage = document.getElementById('processedImage'); // Reference to the <img> element
+
+        // Initialize webcam
+        async function initCamera() {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            video.srcObject = stream;
+        }
+
+        function captureImage() {
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imageData = canvas.toDataURL('image/jpeg');
+
+            // Send the captured image to the backend
+            fetch('/capture', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ image: imageData })
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Update the page with the OCR result
+                document.getElementById('ocrResult').textContent = data.result;
+
+                // Display match counts
+                const matchCountsList = document.getElementById('matchCounts');
+                matchCountsList.innerHTML = ''; // Clear any previous match counts
+                for (const [product, count] of Object.entries(data.match_counts)) {
+                    const listItem = document.createElement('li');
+                    listItem.textContent = `${product}: ${count}`;
+                    matchCountsList.appendChild(listItem);
+                }
+
+                // Overwrite the last displayed image
+                const imageUrl = `/static/results/${data.image_url}`;
+                processedImage.src = imageUrl;
+                processedImage.style.display = 'block'; // Ensure the image is visible
+            })
+            .catch(error => {
+                console.error('Error during image capture:', error);
+            });
+        }
+
+        initCamera();
+    </script>
+</body>
+</html>
